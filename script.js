@@ -43,14 +43,12 @@ function init() {
 }
 
 function loadData() {
-    // Загрузка зарплатных данных
     try {
         data = JSON.parse(localStorage.getItem('salaryData')) || {};
     } catch (e) {
         data = {};
     }
 
-    // Загрузка настроек товаров (или дефолт, если нет)
     try {
         const savedItems = localStorage.getItem('bakeryItems');
         items = savedItems ? JSON.parse(savedItems) : JSON.parse(JSON.stringify(defaultItems));
@@ -190,7 +188,6 @@ function handleInput(input) {
     updateDayTotalUI();
     updateGrandTotal();
     
-    // Обновление индикатора дня
     const dayIndex = parseInt(selectedDate.split('-')[2]);
     const calendarBtns = document.querySelectorAll('.day-btn');
     if (calendarBtns[dayIndex - 1]) {
@@ -252,7 +249,6 @@ function toggleSettings() {
     } else {
         panel.classList.add('hidden');
         content.style.display = 'block';
-        // Если цены поменялись, надо пересчитать итоги
         updateGrandTotal();
         if (selectedDate) renderDetailsForm(); 
     }
@@ -263,18 +259,33 @@ function renderSettingsList() {
     let html = '';
     
     Object.keys(items).forEach(category => {
-        html += `<div class='category-title'>${category}</div>`;
+        html += `
+            <div class='category-title' style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
+                <span style="font-weight: bold;">${category}</span>
+                <button onclick="addNewItem('${category}')" style="padding: 4px 8px; font-size: 12px; border-radius: 4px; background: #4f46e5; color: white; border: none; cursor: pointer;">+ Добавить</button>
+            </div>`;
+            
         Object.keys(items[category]).forEach(item => {
             const price = items[category][item];
             html += `
-                <div class="setting-item">
-                    <span>${item}</span>
+                <div class="setting-item" style="display: flex; gap: 8px; margin-bottom: 8px; align-items: center;">
+                    <input 
+                        type="text" 
+                        class="setting-input" 
+                        value="${item}" 
+                        style="flex: 2; width: 100%;"
+                        onchange="updateItemName('${category}', '${item}', this.value)"
+                        placeholder="Название"
+                    >
                     <input 
                         type="number" 
                         class="setting-input" 
                         value="${price}" 
+                        style="flex: 1; width: 100%;"
                         onchange="updatePrice('${category}', '${item}', this.value)"
+                        placeholder="Цена"
                     >
+                    <button onclick="deleteItem('${category}', '${item}')" style="padding: 6px; background: #ff4d4d; color: white; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;">❌</button>
                 </div>
             `;
         });
@@ -282,17 +293,76 @@ function renderSettingsList() {
     container.innerHTML = html;
 }
 
+function updateItemName(category, oldName, newName) {
+    newName = newName.trim();
+    if (!newName || newName === oldName) {
+        renderSettingsList(); // Возврат к старому значению в UI
+        return;
+    }
+    if (items[category][newName] !== undefined) {
+        alert("Такая позиция уже существует.");
+        renderSettingsList();
+        return;
+    }
+
+    // Перенос цены
+    items[category][newName] = items[category][oldName];
+    delete items[category][oldName];
+
+    // Миграция истории (чтобы не слетели данные за прошлые дни)
+    Object.keys(data).forEach(dateKey => {
+        if (data[dateKey][category] && data[dateKey][category][oldName] !== undefined) {
+            data[dateKey][category][newName] = data[dateKey][category][oldName];
+            delete data[dateKey][category][oldName];
+        }
+    });
+
+    localStorage.setItem('bakeryItems', JSON.stringify(items));
+    localStorage.setItem('salaryData', JSON.stringify(data));
+    renderSettingsList();
+}
+
 function updatePrice(category, item, newPrice) {
-    items[category][item] = parseFloat(newPrice);
+    items[category][item] = parseFloat(newPrice) || 0;
     localStorage.setItem('bakeryItems', JSON.stringify(items));
 }
 
+function addNewItem(category) {
+    const name = prompt("Введите название новой позиции:");
+    if (!name || name.trim() === "") return;
+    
+    if (items[category][name.trim()] !== undefined) {
+        alert("Такая позиция уже существует.");
+        return;
+    }
+
+    const price = prompt("Введите цену (грн/ед.):", "0");
+    if (price === null) return;
+    
+    const parsedPrice = parseFloat(price.replace(',', '.'));
+    if (isNaN(parsedPrice)) {
+        alert("Некорректная цена.");
+        return;
+    }
+
+    items[category][name.trim()] = parsedPrice;
+    localStorage.setItem('bakeryItems', JSON.stringify(items));
+    renderSettingsList();
+}
+
+function deleteItem(category, item) {
+    if (confirm(`Точно удалить позицию "${item}"?`)) {
+        delete items[category][item];
+        localStorage.setItem('bakeryItems', JSON.stringify(items));
+        renderSettingsList();
+    }
+}
+
 function resetToDefaults() {
-    if(confirm("Вы уверены? Это сбросит все цены к изначальным!")) {
+    if(confirm("Вы уверены? Это сбросит все цены и позиции к изначальным!")) {
         items = JSON.parse(JSON.stringify(defaultItems));
         localStorage.setItem('bakeryItems', JSON.stringify(items));
         renderSettingsList();
-        alert("Цены сброшены!");
     }
 }
 
