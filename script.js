@@ -1,4 +1,3 @@
-// --- Данные по умолчанию (если ничего не настроено) ---
 const defaultItems = {
     "Дрожжи": { 
         "Фрукта": 5, "Яблочный штрудель": 7, "Мак": 10, "Творог": 6, 
@@ -20,24 +19,20 @@ const defaultItems = {
     }
 };
 
-// --- Состояние приложения ---
 let items = {};
 let data = {};
 let selectedDate = null;
 let currentMonth = new Date().getMonth();
 let currentYear = new Date().getFullYear();
 
-// --- Инициализация ---
 function init() {
     loadData();
     renderHeader();
     renderCalendar();
     updateGrandTotal();
     
-    // Регистрация PWA Service Worker
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js')
-            .then(() => console.log('Service Worker registered'))
             .catch(err => console.log('SW failed', err));
     }
 }
@@ -45,9 +40,7 @@ function init() {
 function loadData() {
     try {
         data = JSON.parse(localStorage.getItem('salaryData')) || {};
-    } catch (e) {
-        data = {};
-    }
+    } catch (e) { data = {}; }
 
     try {
         const savedItems = localStorage.getItem('bakeryItems');
@@ -56,8 +49,6 @@ function loadData() {
         items = JSON.parse(JSON.stringify(defaultItems));
     }
 }
-
-// --- Основные функции интерфейса ---
 
 function renderHeader() {
     const date = new Date(currentYear, currentMonth);
@@ -79,7 +70,6 @@ function renderCalendar() {
         if (data[dateKey] && hasDataForDay(data[dateKey])) {
             btn.classList.add("has-data");
         }
-
         if (selectedDate === dateKey) {
             btn.classList.add("active");
         }
@@ -104,15 +94,10 @@ function formatDateKey(year, month, day) {
 
 function changeMonth(delta) {
     currentMonth += delta;
-    if (currentMonth < 0) {
-        currentMonth = 11;
-        currentYear--;
-    } else if (currentMonth > 11) {
-        currentMonth = 0;
-        currentYear++;
-    }
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; } 
+    else if (currentMonth > 11) { currentMonth = 0; currentYear++; }
     selectedDate = null;
-    document.getElementById("details").innerHTML = `<div class="empty-state">Выберите день, чтобы заполнить данные</div>`;
+    document.getElementById("details").innerHTML = `<div class="empty-state glass-panel">Выберите день для заполнения</div>`;
     renderHeader();
     renderCalendar();
     updateGrandTotal();
@@ -129,15 +114,15 @@ function renderDetailsForm() {
     const dayNum = selectedDate.split('-')[2];
     
     let html = `
-        <div class="day-details">
-            <div class="day-header">
-                <span>Дата: ${dayNum}.${String(currentMonth + 1).padStart(2, '0')}</span>
-                <span id="dayTotalBadge" style="color: var(--primary); font-size: 16px;">0.00 грн</span>
-            </div>
+        <div class="day-header-card glass-panel">
+            <h3>Дата: ${dayNum}.${String(currentMonth + 1).padStart(2, '0')}</h3>
+            <div class="total-badge" id="dayTotalBadge">0.00 грн</div>
+        </div>
     `;
 
     Object.keys(items).forEach(category => {
-        html += `<div class='category-title'>${category}</div>`;
+        html += `<div class='category-card glass-panel'>
+                    <div class='category-title'>${category}</div>`;
         
         Object.keys(items[category]).forEach(item => {
             const price = items[category][item];
@@ -151,6 +136,7 @@ function renderDetailsForm() {
                     </div>
                     <input 
                         type='number' 
+                        class='input-field'
                         inputmode="decimal" 
                         step="any"
                         placeholder="0"
@@ -161,10 +147,14 @@ function renderDetailsForm() {
                     >
                 </div>`;
         });
+        html += `</div>`;
     });
 
-    html += `<div class='day-total-block'>Итого за день: <span id="dayTotalBottom">0.00</span> грн</div>`;
-    html += `</div>`;
+    html += `
+        <div class='day-footer-card glass-panel'>
+            <span>Итого за день</span>
+            <span id="dayTotalBottom" style="color: var(--accent);">0.00 грн</span>
+        </div>`;
     
     container.innerHTML = html;
     updateDayTotalUI();
@@ -211,8 +201,8 @@ function updateDayTotalUI() {
         total += val * price;
     });
 
-    const formattedTotal = total.toFixed(2);
-    document.getElementById("dayTotalBadge").textContent = `${formattedTotal} грн`;
+    const formattedTotal = total.toFixed(2) + " грн";
+    document.getElementById("dayTotalBadge").textContent = formattedTotal;
     document.getElementById("dayTotalBottom").textContent = formattedTotal;
 }
 
@@ -235,20 +225,13 @@ function updateGrandTotal() {
     document.getElementById("grandTotal").textContent = `${grandTotal.toFixed(2)} грн`;
 }
 
-// --- Логика Настроек ---
-
 function toggleSettings() {
     const panel = document.getElementById('settingsPanel');
-    const content = document.getElementById('mainContent');
-    
     if (panel.classList.contains('hidden')) {
         renderSettingsList();
         panel.classList.remove('hidden');
-        content.style.display = 'none';
-        window.scrollTo(0, 0);
     } else {
         panel.classList.add('hidden');
-        content.style.display = 'block';
         updateGrandTotal();
         if (selectedDate) renderDetailsForm(); 
     }
@@ -260,35 +243,35 @@ function renderSettingsList() {
     
     Object.keys(items).forEach(category => {
         html += `
-            <div class='category-title' style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
-                <span style="font-weight: bold;">${category}</span>
-                <button onclick="addNewItem('${category}')" style="padding: 4px 8px; font-size: 12px; border-radius: 4px; background: #4f46e5; color: white; border: none; cursor: pointer;">+ Добавить</button>
-            </div>`;
+            <div class="settings-group">
+                <div class="settings-group-header">
+                    <span style="font-weight: 700; color: var(--text-muted); text-transform: uppercase;">${category}</span>
+                    <button class="btn btn-primary" style="padding: 4px 10px; font-size: 13px;" onclick="addNewItem('${category}')">+ Добавить</button>
+                </div>`;
             
         Object.keys(items[category]).forEach(item => {
             const price = items[category][item];
             html += `
-                <div class="setting-item" style="display: flex; gap: 8px; margin-bottom: 8px; align-items: center;">
+                <div class="settings-row">
                     <input 
                         type="text" 
-                        class="setting-input" 
+                        class="input-field flex-2" 
                         value="${item}" 
-                        style="flex: 2; width: 100%;"
                         onchange="updateItemName('${category}', '${item}', this.value)"
                         placeholder="Название"
                     >
                     <input 
                         type="number" 
-                        class="setting-input" 
+                        class="input-field flex-1" 
                         value="${price}" 
-                        style="flex: 1; width: 100%;"
                         onchange="updatePrice('${category}', '${item}', this.value)"
                         placeholder="Цена"
                     >
-                    <button onclick="deleteItem('${category}', '${item}')" style="padding: 6px; background: #ff4d4d; color: white; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;">❌</button>
+                    <button class="icon-btn danger" onclick="deleteItem('${category}', '${item}')" title="Удалить">✕</button>
                 </div>
             `;
         });
+        html += `</div>`;
     });
     container.innerHTML = html;
 }
@@ -296,7 +279,7 @@ function renderSettingsList() {
 function updateItemName(category, oldName, newName) {
     newName = newName.trim();
     if (!newName || newName === oldName) {
-        renderSettingsList(); // Возврат к старому значению в UI
+        renderSettingsList(); 
         return;
     }
     if (items[category][newName] !== undefined) {
@@ -305,11 +288,9 @@ function updateItemName(category, oldName, newName) {
         return;
     }
 
-    // Перенос цены
     items[category][newName] = items[category][oldName];
     delete items[category][oldName];
 
-    // Миграция истории (чтобы не слетели данные за прошлые дни)
     Object.keys(data).forEach(dateKey => {
         if (data[dateKey][category] && data[dateKey][category][oldName] !== undefined) {
             data[dateKey][category][newName] = data[dateKey][category][oldName];
@@ -359,12 +340,11 @@ function deleteItem(category, item) {
 }
 
 function resetToDefaults() {
-    if(confirm("Вы уверены? Это сбросит все цены и позиции к изначальным!")) {
+    if(confirm("Сбросить все цены и позиции к изначальным настройкам? Все ваши добавленные позиции исчезнут.")) {
         items = JSON.parse(JSON.stringify(defaultItems));
         localStorage.setItem('bakeryItems', JSON.stringify(items));
         renderSettingsList();
     }
 }
 
-// Запуск
 init();
