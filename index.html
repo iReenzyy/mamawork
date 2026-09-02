@@ -6,52 +6,55 @@
     <title>Календарь зарплаты</title>
     
     <link rel="manifest" href="manifest.json">
-    
     <link rel="stylesheet" href="style.css">
-    
     <link rel="apple-touch-icon" href="icon.png">
+    
     <meta name="theme-color" content="#4f46e5">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <div class="header-top">
-                <h1>Календарь зарплаты</h1>
-                <button class="settings-btn" onclick="toggleSettings()">⚙️</button>
+    <div class="app-container">
+        <header class="glass-panel sticky-top">
+            <div class="header-main">
+                <h1>Зарплата</h1>
+                <button class="icon-btn" onclick="toggleSettings()" title="Настройки">⚙️</button>
             </div>
             
             <div class="month-nav">
-                <button onclick="changeMonth(-1)">❮</button>
-                <span id="currentMonthDisplay"></span>
-                <button onclick="changeMonth(1)">❯</button>
+                <button class="icon-btn" onclick="changeMonth(-1)">❮</button>
+                <h2 id="currentMonthDisplay"></h2>
+                <button class="icon-btn" onclick="changeMonth(1)">❯</button>
             </div>
         </header>
 
-        <div class="content" id="mainContent">
-            <div class="calendar-grid" id="calendar"></div>
-            <div id="details">
-                <div class="empty-state">Выберите день, чтобы заполнить данные</div>
+        <main class="content" id="mainContent">
+            <div class="calendar-wrapper glass-panel">
+                <div class="calendar-grid" id="calendar"></div>
             </div>
-        </div>
+            
+            <div class="details-wrapper" id="details">
+                <div class="empty-state glass-panel">Выберите день для заполнения</div>
+            </div>
+        </main>
 
-        <div id="settingsPanel" class="settings-panel hidden">
-            <div class="settings-header">
-                <h2>Настройки цен</h2>
-                <button onclick="toggleSettings()" class="close-btn">Закрыть</button>
-            </div>
-            <div class="settings-content" id="settingsList">
+        <section id="settingsPanel" class="settings-overlay hidden">
+            <div class="settings-container glass-panel">
+                <div class="settings-header">
+                    <h2>Настройки позиций</h2>
+                    <button onclick="toggleSettings()" class="icon-btn close-btn">✕</button>
                 </div>
-            <div class="settings-actions">
-                <button onclick="resetToDefaults()" class="danger-btn">Сбросить цены</button>
+                <div class="settings-content" id="settingsList">
+                    <!-- Рендер позиций -->
+                </div>
+                <div class="settings-actions">
+                    <button onclick="resetToDefaults()" class="btn btn-danger">Сбросить всё</button>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <div class="footer-total">
-            <div class="grand-total-card">
-                <div class="grand-total-label">Итого за месяц</div>
-                <div class="grand-total-value" id="grandTotal">0.00 грн</div>
-            </div>
-        </div>
+        <footer class="glass-panel sticky-bottom footer-total">
+            <div class="total-label">Итого за месяц</div>
+            <div class="total-value" id="grandTotal">0.00 грн</div>
+        </footer>
     </div>
 
     <script src="script.js"></script>
